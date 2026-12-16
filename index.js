@@ -21,7 +21,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const corsOptions = {
-    origin: ['http://localhost:8000'],
+    origin: '*',
     credentials: true,
     optionsSuccessStatus: 200,
 };
@@ -56,10 +56,12 @@ app.use((_req, res) => {
 
 app.use(errorHandler);
 
-// if (require.main === module) {
-//     app.listen(process.env.PORT || 3000, () => {
-//         console.log(`API is now online on port ${process.env.PORT || 3000}`);
-//     });
-// }
+if (require.main === module) {
+    const PORT = process.env.PORT || 3000;
+
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`API is now online on port ${PORT}`);
+    });
+}
 
 module.exports = { app, mongoose };
