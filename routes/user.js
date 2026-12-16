@@ -31,15 +31,10 @@ router.get(
     passport.authenticate('google', {
         failureRedirect: '../failed',
     }),
-    function (req, res) {
-        res.redirect('../success');
-    },
+    userController.googleLogin,
 );
 
-router.get('/failed', (req, res) => {
-    console.log('User is not authenticated');
-    res.send('Failed');
-});
+router.get('/failed', userController.googleFailed);
 
 router.get('/success', isLoggedIn, (req, res) => {
     console.log('You are logged in');

@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const auth = require('../auth.js');
 const { errorHandler } = require('../auth');
@@ -155,4 +156,50 @@ module.exports.updatePassword = (req, res) => {
             })
             .catch((error) => errorHandler(error, req, res));
     }
+};
+
+const clientUrl = () => (process.env.CLIENT_URL || '').replace(/\/+$/, '');
+
+module.exports.googleLogin = (req, res) => {
+    if (!clientUrl()) {
+        return res.redirect('../success');
+    }
+
+    const profile = req.user;
+    const email = profile.emails?.[0]?.value;
+
+    if (!email) {
+        return res.redirect(`${clientUrl()}/login?google=failed`);
+    }
+
+    return User.findOne({ email })
+        .then((user) => {
+            if (user) {
+                return user;
+            }
+
+            return new User({
+                firstName: profile.name?.givenName || profile.displayName || 'Google',
+                lastName: profile.name?.familyName || 'User',
+                email,
+                mobileNo: '00000000000',
+                password: bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10),
+            }).save();
+        })
+        .then((user) =>
+            res.redirect(`${clientUrl()}/login/google#token=${auth.createAccessToken(user)}`),
+        )
+        .catch((error) => {
+            console.log(`Google login failed: ${error.message}`);
+            res.redirect(`${clientUrl()}/login?google=failed`);
+        });
+};
+
+module.exports.googleFailed = (req, res) => {
+    if (clientUrl()) {
+        return res.redirect(`${clientUrl()}/login?google=failed`);
+    }
+
+    console.log('User is not authenticated');
+    res.send('Failed');
 };
