@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const auth = require('../auth.js');
 const { errorHandler } = require('../auth');
 const { sendMail } = require('../utils/mailer');
+const { welcomeEmail } = require('../utils/emailTemplates');
 
 module.exports.checkEmailExists = (req, res) => {
     if (req.body.email.includes('@')) {
@@ -39,18 +40,17 @@ module.exports.registerUser = (req, res) => {
 
         return newUser
             .save()
-            .then((result) =>
-                sendMail(
-                    result.email,
-                    'Welcome to our shop',
-                    `Hi ${result.firstName}, your account has been registered successfully. You can now log in with ${result.email}.`,
-                ).then(() =>
-                    res.status(201).send({
-                        message: 'User registered successfully',
-                        user: result,
-                    }),
-                ),
-            )
+            .then((result) => {
+                const welcome = welcomeEmail(result);
+
+                return sendMail(result.email, welcome.subject, welcome.text, welcome.html).then(
+                    () =>
+                        res.status(201).send({
+                            message: 'User registered successfully',
+                            user: result,
+                        }),
+                );
+            })
             .catch((error) => errorHandler(error, req, res));
     }
 };

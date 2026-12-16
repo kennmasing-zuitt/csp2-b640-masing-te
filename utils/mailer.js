@@ -2,14 +2,20 @@ const nodemailer = require('nodemailer');
 
 require('dotenv').config();
 
-const sendWithMailgun = (to, subject, text) => {
+const sendWithMailgun = (to, subject, text, html) => {
     const baseUrl = process.env.MAILGUN_API_URL || 'https://api.mailgun.net';
     const auth = Buffer.from(`api:${process.env.MAILGUN_API_KEY}`).toString('base64');
 
     return fetch(`${baseUrl}/v3/${process.env.MAILGUN_DOMAIN}/messages`, {
         method: 'POST',
         headers: { Authorization: `Basic ${auth}` },
-        body: new URLSearchParams({ from: process.env.MAIL_FROM, to, subject, text }),
+        body: new URLSearchParams({
+            from: process.env.MAIL_FROM,
+            to,
+            subject,
+            text,
+            ...(html ? { html } : {}),
+        }),
         signal: AbortSignal.timeout(10000),
     }).then((response) => {
         if (!response.ok) {
@@ -20,7 +26,7 @@ const sendWithMailgun = (to, subject, text) => {
     });
 };
 
-const sendWithSmtp = (to, subject, text) => {
+const sendWithSmtp = (to, subject, text, html) => {
     const port = Number(process.env.SMTP_PORT) || 587;
 
     const transporter = nodemailer.createTransport({
@@ -38,16 +44,17 @@ const sendWithSmtp = (to, subject, text) => {
         to,
         subject,
         text,
+        html,
     });
 };
 
-module.exports.sendMail = (to, subject, text) => {
+module.exports.sendMail = (to, subject, text, html) => {
     let sending;
 
     if (process.env.MAILGUN_API_KEY && process.env.MAILGUN_DOMAIN) {
-        sending = sendWithMailgun(to, subject, text);
+        sending = sendWithMailgun(to, subject, text, html);
     } else if (process.env.SMTP_HOST) {
-        sending = sendWithSmtp(to, subject, text);
+        sending = sendWithSmtp(to, subject, text, html);
     } else {
         console.log(`Email to ${to} skipped: no mail service is configured`);
         return Promise.resolve();
