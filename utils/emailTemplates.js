@@ -50,8 +50,8 @@ module.exports.welcomeEmail = (user) => {
 </td>
 </tr>
 <tr>
-<td align="center" style="background-color:#E289B3;padding:28px 24px 0;">
-<img src="${LOGO_URL}" width="280" alt="A bowl of matcha" style="display:block;width:280px;max-width:100%;height:auto;border:0;">
+<td align="center" style="padding:0;">
+<img src="${LOGO_URL}" width="560" alt="A bowl of matcha" style="display:block;width:100%;max-width:560px;height:auto;border:0;">
 </td>
 </tr>
 <tr>
